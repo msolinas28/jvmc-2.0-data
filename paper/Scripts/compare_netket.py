@@ -1,5 +1,5 @@
 """
-Time of the two stages of a Monte Carlo estimate of <H> in jVMC_exp and NetKet: sampling and expect <H>.
+Time of the two stages of a Monte Carlo estimate of <H> in jVMC and NetKet: sampling and expect <H>.
 
 Copy of the data part of tests/benchmark/netket_comparison/compare_netket.py, without the matrix-element stage.
 The figure is made by paper/plot_netket_comparison.py.
@@ -8,8 +8,8 @@ Transverse-field Ising chain (PBC), complex RBM, complex128, the same parameters
 Stages, timed in this order in every repetition:
     sampling    MCMC sampling (single-spin-flip Metropolis, thermalization included)
     expect      full estimate of <H> on the samples of the sampling stage: matrix elements,
-                network evaluations, mean and error (jVMC_exp: sampler(H), NetKet: vstate.expect(H))
-Each library runs in its own process and writes <library>.json (times, energy, versions). jVMC_exp runs first
+                network evaluations, mean and error (jVMC: sampler(H), NetKet: vstate.expect(H))
+Each library runs in its own process and writes <library>.json (times, energy, versions). jVMC runs first
 and writes reference.npz, the parameters NetKet loads and log(psi) on a few configurations to check that the
 two networks agree.
 
@@ -136,11 +136,11 @@ def save(out_dir, name, result):
 
 
 # ----------------------------------------------------------------------------------------
-# jVMC_exp
+# jVMC
 # ----------------------------------------------------------------------------------------
 
 def jvmc_hamiltonian(L, g):
-    import jVMC_exp.operator.discrete as op
+    import jVMC.operator.discrete as op
 
     hamiltonian = 0
     for i in range(L):
@@ -150,11 +150,11 @@ def jvmc_hamiltonian(L, g):
 
 def run_jvmc(cfg, out_dir):
     from flax.traverse_util import flatten_dict
-    import jVMC_exp
-    from jVMC_exp.nets import CpxRBM
-    from jVMC_exp.sampler import MCSampler
-    from jVMC_exp.sampler.propose import SpinFlip
-    from jVMC_exp.vqs import NQS
+    import jVMC
+    from jVMC.nets import CpxRBM
+    from jVMC.sampler import MCSampler
+    from jVMC.sampler.propose import SpinFlip
+    from jVMC.vqs import NQS
 
     L = cfg["L"]
     hamiltonian = jvmc_hamiltonian(L, cfg["g"])
@@ -190,14 +190,14 @@ def run_jvmc(cfg, out_dir):
 
     n_params = psi.num_parameters if psi.real_params else 2 * psi.num_parameters
     save(out_dir, "jvmc", {
-        "library": "jVMC_exp",
-        **environment_info(jVMC_exp=jVMC_exp.__version__),
+        "library": "jVMC",
+        **environment_info(jVMC=jVMC.__version__),
         "n_parameters": n_params,
         "batch_size": batch_size,
         "sample_devices": len(sampler.samples.sharding.device_set),
         "variants": {
             "jvmc": {
-                "label": "jVMC_exp",
+                "label": "jVMC",
                 "operator": "generic operator strings (SigmaZ, SigmaX)",
                 # The diagonal uses log(psi) of the samples from the sampling
                 "evaluations_per_sample": hamiltonian.n_conn,
@@ -216,11 +216,11 @@ def run_jvmc(cfg, out_dir):
 
 def netket_rbm(num_hidden, bias, dtype="complex128"):
     """
-    ``jVMC_exp.nets.CpxRBM`` (or ``jVMC_exp.nets.RBM`` with ``dtype="float64"``) acting on
+    ``jVMC.nets.CpxRBM`` (or ``jVMC.nets.RBM`` with ``dtype="float64"``) acting on
     a batch of configurations.
 
-    NetKet spins are already +-1, which is ``2 * s - 1`` of the 0/1 jVMC_exp spins.
-    The layer has the same name as in jVMC_exp, so the two have the same parameter tree.
+    NetKet spins are already +-1, which is ``2 * s - 1`` of the 0/1 jVMC spins.
+    The layer has the same name as in jVMC, so the two have the same parameter tree.
     """
     import jax
     import jax.numpy as jnp
@@ -280,7 +280,7 @@ def run_netket(cfg, out_dir):
     hilbert = nk.hilbert.Spin(0.5, L)
     sampler = nk.sampler.MetropolisLocal(hilbert, n_chains=cfg["n_chains"], sweep_size=L)
     with warnings.catch_warnings():
-        # The batch size is the same as in jVMC_exp, power of two or not
+        # The batch size is the same as in jVMC, power of two or not
         warnings.filterwarnings("ignore", message=".*power-of-two chunk size")
         vstate = nk.vqs.MCState(
             sampler, netket_rbm(cfg["num_hidden"], cfg["bias"]),
@@ -298,9 +298,9 @@ def run_netket(cfg, out_dir):
         log_psi = vstate.log_value(jnp.asarray(2 * ref["configs"] - 1, dtype=sampler.dtype))
         log_psi_error = float(np.max(np.abs(np.asarray(log_psi) - ref["log_psi"])))
         if not log_psi_error < 1e-8:
-            raise RuntimeError(f"The NetKet and jVMC_exp networks differ: max |delta log(psi)| = {log_psi_error}")
+            raise RuntimeError(f"The NetKet and jVMC networks differ: max |delta log(psi)| = {log_psi_error}")
     else:
-        print("WARNING: no jVMC_exp parameters found, NetKet runs with its own random parameters")
+        print("WARNING: no jVMC parameters found, NetKet runs with its own random parameters")
 
     operators = {kind: netket_operator(kind, L, cfg["g"]) for kind in cfg["netket_operators"]}
     stages = [("sampling", vstate.sample)]
@@ -358,7 +358,7 @@ def print_summary(out_dir):
 
     width = max(len(s["label"]) for s in series) + 2
     jvmc = next((s for s in series if s["library"] == "jvmc"), None)
-    print(f"\nMedian over {cfg['repeats']} repetitions [s], ratio to jVMC_exp in brackets")
+    print(f"\nMedian over {cfg['repeats']} repetitions [s], ratio to jVMC in brackets")
     print(" " * width + "".join(f"{STAGE_LABELS[stage]:>24}" for stage in STAGES) + f"{'first calls':>17}")
     for s in series:
         row = f"{s['label']:<{width}}"

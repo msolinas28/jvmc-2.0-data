@@ -1,8 +1,9 @@
 # tfim_dynamics
 
 Quench of the 2D transverse-field Ising model, from the x-polarized state to h = h_c, with a ResNet and TDVP.
-Each folder is one run: its `run.py`, `input.json` and `nets/`, copied unchanged from the encap experiment
-`tfim_dynamics/<version>`. The scripts differ from run to run, so each one is kept as it was run.
+Each folder is one run: its `run.py`, `input.json` and `nets/`, copied from the encap experiment
+`tfim_dynamics/<version>`. The scripts differ from run to run, so each one is kept as it was run. The runs used
+`jVMC_exp`, the pre-release package of jVMC 2.0; the only change made here is the import of the released `jVMC`.
 
 | Folder | encap version | Data file | Lattice, n_C, samples | Integrator | Step-size norm |
 |---|---|---|---|---|---|
@@ -15,10 +16,9 @@ To run one, start it from its folder, `cd 8x8_nc16 && python run.py`. It reads `
 `data_<name>.csv`, `data_<name>.h5` and the prepared initial state `params_xpol_<name>.npy` into that folder. The CSV
 is the file copied to `Data/tfim_dynamics/`.
 
-- `6x6_nc10` is an older version of the script: it runs on one GPU, has no checkpointing, and imports
-  `jVMC_exp.solver.pinv_snr`. That module was merged into `jVMC_exp.solver.pinv` on 2026-10-05, so with a newer
-  jVMC_exp the import has to become `from jVMC_exp.solver.pinv import PinvSNR`. Its CSV header has one column name
-  more than there are columns.
+- `6x6_nc10` is an older version of the script: it runs on one GPU and has no checkpointing. It was run with
+  `PinvSNR` from `jVMC_exp.solver.pinv_snr`, a module later merged into `solver.pinv`; the script here imports
+  `from jVMC.solver.pinv import PinvSNR`. Its CSV header has one column name more than there are columns.
 - The other three restart from a checkpoint in their HDF5 file when started again, and run on several GPUs with
   `JVMC_USE_DISTRIBUTED=true`.
 - In `8x8_nc20` the RK45 tolerance is hard-coded to 1e-6, while `input.json` says `tol = 1e-7`, which is only written

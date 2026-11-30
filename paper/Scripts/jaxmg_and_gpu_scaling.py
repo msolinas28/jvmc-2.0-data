@@ -1,5 +1,5 @@
 """
-Time of three TDVP steps of jVMC_exp on several GPUs, with the SR equation solved on one device or
+Time of three TDVP steps of jVMC on several GPUs, with the SR equation solved on one device or
 distributed over all devices with jaxmg.
 
 Transverse-field Ising chain (PBC, g = -0.7), three Euler steps of TDVP (diagonal shift 10) with the
@@ -42,11 +42,11 @@ os.environ.setdefault("JVMC_USE_DISTRIBUTED", "true")
 
 import jax
 
-import jVMC_exp
-import jVMC_exp.nets as nets
-import jVMC_exp.operator.discrete as op
-from jVMC_exp.objective_function import Observable
-from jVMC_exp.util.output_manager import OutputManager
+import jVMC
+import jVMC.nets as nets
+import jVMC.operator.discrete as op
+from jVMC.objective_function import Observable
+from jVMC.util.output_manager import OutputManager
 
 DATA_DIR = Path(__file__).resolve().parents[1] / "Data"
 
@@ -83,7 +83,7 @@ elif net_name == "RNN":
     net_params = {"L": L, "hidden_size": args.RNN_hiddenSize, "depth": 5, "cell": "RNN"}
     net = nets.RNN1DGeneral(L=net_params["L"], hidden_size=net_params["hidden_size"], depth=net_params["depth"], cell=net_params["cell"])
 
-psi = jVMC_exp.vqs.NQS(net, L, batch_size_per_device=batch_size, seed=1234)
+psi = jVMC.vqs.NQS(net, L, batch_size_per_device=batch_size, seed=1234)
 print(f"The variational ansatz has {psi.num_parameters} parameters.")
 
 # Set up TFI hamiltonian
@@ -95,16 +95,16 @@ objective_function = Observable(hamiltonian)
 
 # Set up sampler
 if psi.is_generator: # Autoregressive nets
-    sampler = jVMC_exp.sampler.MCSampler(
+    sampler = jVMC.sampler.MCSampler(
         psi,
         update_proposer=None,
         key=jax.random.PRNGKey(4321),
         num_samples=num_samples,
     )
 else:
-    sampler = jVMC_exp.sampler.MCSampler(
+    sampler = jVMC.sampler.MCSampler(
         psi,
-        update_proposer=jVMC_exp.propose.SpinFlip(),
+        update_proposer=jVMC.propose.SpinFlip(),
         key=jax.random.PRNGKey(4321),
         num_chains=mc_chains,
         sweep_steps=L,
@@ -132,12 +132,12 @@ def print_timings(outp: OutputManager):
 
 # Set up solver
 if args.jaxmg:
-    solver = jVMC_exp.solver.PinvSNR(diagonalization_mode="distributed", T_A=args.T_A)
+    solver = jVMC.solver.PinvSNR(diagonalization_mode="distributed", T_A=args.T_A)
 else:
-    solver = jVMC_exp.solver.PinvSNR(diagonalization_mode="device")
+    solver = jVMC.solver.PinvSNR(diagonalization_mode="device")
 
 # Set up TDVP
-tdvp = jVMC_exp.optimizer.TDVP(
+tdvp = jVMC.optimizer.TDVP(
     sampler,
     psi,
     make_real=True,
@@ -146,7 +146,7 @@ tdvp = jVMC_exp.optimizer.TDVP(
     solver=solver
 )
 
-stepper = jVMC_exp.stepper.Euler(time_step=1e-2)  # ODE integrator
+stepper = jVMC.stepper.Euler(time_step=1e-2)  # ODE integrator
 
 # Run a few steps of TDVP
 for _ in range(3):

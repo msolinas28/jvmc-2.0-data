@@ -15,6 +15,10 @@ paper/
 
 The libraries and versions are in `requirements.txt` (`pip install -r requirements.txt`).
 
+The scripts use the released jVMC 2.0.0. The data were made during its development with `jVMC_exp`, the
+pre-release package of jVMC 2.0, whose version string was 1.5.8 throughout. The data files still record this
+name and version (for example `"jVMC_exp": "1.5.8"` in the JSON files).
+
 | Script | Data | Figures |
 |---|---|---|
 | `compare_netket.py` | `compare_netket/` | `netket_comparison.pdf` |
@@ -26,7 +30,7 @@ The libraries and versions are in `requirements.txt` (`pip install -r requiremen
 | `jaxmg_and_gpu_scaling.py` | `jaxmg_scan/` | `jaxmg_scan.pdf` |
 | `jaxmg_and_gpu_scaling.py` | `gpu_scaling/` | `gpu_scaling.pdf` |
 
-- **compare_netket**: time of sampling and of the estimate of ⟨H⟩, jVMC_exp vs NetKet.
+- **compare_netket**: time of sampling and of the estimate of ⟨H⟩, jVMC vs NetKet.
 - **compare_netket_sr**: time and peak memory of one SR step for a growing number of samples.
 - **compare_netket_minsr**: time and peak memory of one MinSR step for a growing number of parameters. The figure shows the SR step in the left column and the MinSR step in the right column; it leaves out the NetKet series with the NTK built on the fly (`netket-onthefly_*`), which stays in the data.
 - **quantum_dot_2d**: VMC ground state of 6 electrons in a 2D harmonic trap, compared with FCI.

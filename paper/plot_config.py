@@ -33,7 +33,7 @@ PAPER_DIR = Path(__file__).resolve().parent
 DATA_DIR = PAPER_DIR / "Data"
 FIGURES_DIR = PAPER_DIR / "Figures"
 
-# jVMC_exp in greens, reference methods in purple
+# jVMC in greens, reference methods in purple
 COLORS = {
     "vmc": "#30ca92",
     "vmc_light": "#5fc9a3",

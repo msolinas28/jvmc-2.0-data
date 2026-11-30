@@ -3,9 +3,9 @@ from functools import partial
 import math
 import jax
 import jax.numpy as jnp
-from jVMC_exp.sampler import propose
-from jVMC_exp.optimizer.minsr import MinSR
-from jVMC_exp.solver.base import AbstractSolver
+from jVMC.sampler import propose
+from jVMC.optimizer.minsr import MinSR
+from jVMC.solver.base import AbstractSolver
 
 class BalancedSpinExchangeProposer(propose.AbstractProposer):
     """Exchange one 1 and one 0 spin, preserving total ``S_z`` exactly."""

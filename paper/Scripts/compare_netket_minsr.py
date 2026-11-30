@@ -1,5 +1,5 @@
 """
-One MinSR step of jVMC_exp and NetKet at fixed number of samples with a growing number of parameters:
+One MinSR step of jVMC and NetKet at fixed number of samples with a growing number of parameters:
 time and peak memory.
 
 Copy of tests/benchmark/netket_comparison/compare_netket_minsr.py. The helpers it imported from
@@ -8,13 +8,14 @@ figure, together with the SR results of compare_netket_sr.py, is made by
 paper/plot_netket_comparison_sr_minsr_1gpu.py; it shows every series except the NTK built on the fly.
 
 Transverse-field Ising chain (PBC), real RBM with a growing number of hidden units, float64, the same
-parameters and uniformly random samples in all series. Series: jVMC_exp with the dense Jacobian, jVMC_exp
+parameters and uniformly random samples in all series. Series: jVMC with the dense Jacobian, jVMC
 with the Jacobian in batches of --batch-size samples, NetKet VMC_SR with the NTK (MinSR), and the same
 with the NTK built on the fly in batches. Every point runs in its own process, and a series stops at its
 first out-of-memory point. Every point writes <series>_<num_hidden>.json (times, peak memory, versions)
 and its update as update_<series>_<num_hidden>.npy, which checks that all series give the same update.
 
-The results in Data/ were made on 1 NVIDIA GH200 GPU (jVMC_exp 1.5.8, jax 0.11.2, netket 3.22.4) through
+The results in Data/ were made on 1 NVIDIA GH200 GPU with jVMC_exp 1.5.8, the pre-release of jVMC 2.0
+(jax 0.11.2, netket 3.22.4), through
 tests/benchmark/netket_comparison/send_job.sh, with these library settings: tangent kernel summed in
 chunks of parameters (JVMC_MATMUL_CHUNK_BYTES, default 1 GiB), compiled batch loop
 (JVMC_BATCH_LOOP=compiled), batched Jacobian on.
@@ -39,13 +40,13 @@ from compare_netket_sr import (
 
 DATA_DIR = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "Data")
 SERIES = {
-    "jvmc-dense": "jVMC_exp, dense Jacobian",
-    "jvmc-batched": "jVMC_exp, batched Jacobian",
+    "jvmc-dense": "jVMC, dense Jacobian",
+    "jvmc-batched": "jVMC, batched Jacobian",
     "netket": "NetKet, NTK",
     "netket-onthefly": "NetKet, NTK on the fly",
 }
 NETKET_SERIES = ("netket", "netket-onthefly")
-# NetKet's MinSR solves (T + eps) x = 2 Re(E) and returns O^T x, jVMC_exp's solves
+# NetKet's MinSR solves (T + eps) x = 2 Re(E) and returns O^T x, jVMC's solves
 # (T + eps) x = E and returns -O^T x
 NETKET_UPDATE_FACTOR = -2
 
@@ -104,26 +105,26 @@ def point_name(series, num_hidden):
 
 
 # ----------------------------------------------------------------------------------------
-# jVMC_exp
+# jVMC
 # ----------------------------------------------------------------------------------------
 
 def run_jvmc(cfg, num_hidden, out_dir, batched):
     import jax
     import jax.numpy as jnp
-    import jVMC_exp
-    from jVMC_exp.nets import RBM
-    from jVMC_exp.objective_function import Observable
-    from jVMC_exp.optimizer import MinSR
-    from jVMC_exp.sampler import MCSampler
-    from jVMC_exp.sampler.propose import SpinFlip
-    from jVMC_exp.solver import Pinv
-    from jVMC_exp.vqs import NQS
+    import jVMC
+    from jVMC.nets import RBM
+    from jVMC.objective_function import Observable
+    from jVMC.optimizer import MinSR
+    from jVMC.sampler import MCSampler
+    from jVMC.sampler.propose import SpinFlip
+    from jVMC.solver import Pinv
+    from jVMC.vqs import NQS
 
     check_single_device(cfg)
     L, n_samples = cfg["L"], cfg["n_samples"]
     batch_size = min(cfg["batch_size"] or n_samples, n_samples)
     params, samples = load_inputs(cfg, num_hidden, out_dir)
-    samples = jnp.asarray(samples, dtype=jVMC_exp.global_defs.DT_SAMPLES)
+    samples = jnp.asarray(samples, dtype=jVMC.global_defs.DT_SAMPLES)
     weights = jnp.full(n_samples, 1 / n_samples)
 
     hamiltonian = jvmc_hamiltonian(L, cfg["g"])
@@ -135,7 +136,7 @@ def run_jvmc(cfg, num_hidden, out_dir, batched):
     minsr = MinSR(sampler, psi, diagonal_shift=cfg["diag_shift"], solver=Pinv(pinv_cutoff=cfg["pinv_cutoff"]))
 
     def set_samples():
-        # jVMC_exp evaluates log(psi) of the samples when sampling, NetKet in the MinSR step
+        # jVMC evaluates log(psi) of the samples when sampling, NetKet in the MinSR step
         sampler._samples, sampler._log_psi, sampler._weights = samples, psi(samples), weights
 
     def local_energies():
@@ -155,7 +156,7 @@ def run_jvmc(cfg, num_hidden, out_dir, batched):
             np.asarray(last["update"]))
 
     return {
-        **environment_info(jVMC_exp=jVMC_exp.__version__),
+        **environment_info(jVMC=jVMC.__version__),
         "n_parameters": psi.num_parameters, "first_call": first_call, "times": times, **peak_memory(),
     }
 
@@ -188,7 +189,7 @@ def run_netket(cfg, num_hidden, out_dir, on_the_fly):
         jax.sharding.set_mesh(mesh)
     sampler = nk.sampler.MetropolisLocal(hamiltonian.hilbert, n_chains=n_devices)
     with warnings.catch_warnings():
-        # The batch size is the same as in jVMC_exp, power of two or not
+        # The batch size is the same as in jVMC, power of two or not
         warnings.filterwarnings("ignore", message=".*power-of-two chunk size")
         vstate = nk.vqs.MCState(
             sampler, netket_rbm(num_hidden, cfg["bias"], "float64"),
@@ -197,7 +198,7 @@ def run_netket(cfg, num_hidden, out_dir, on_the_fly):
     vstate.parameters = jax.tree_util.tree_map(jnp.asarray, params)
 
     def eigh_pinv(A, b):
-        # As jVMC_exp.solver.Pinv
+        # As jVMC.solver.Pinv
         ev, V = jnp.linalg.eigh(A)
         inv_ev = jnp.where(jnp.abs(ev / ev[-1]) > cfg["pinv_cutoff"], 1. / ev, 0.)
         return V @ (inv_ev * (V.conj().T @ b)), None
@@ -208,7 +209,7 @@ def run_netket(cfg, num_hidden, out_dir, on_the_fly):
         mode="real", use_ntk=True, on_the_fly=on_the_fly,
     )
     # NetKet has no public way to set the samples: these are the ones MCState.sample() would
-    # store, with the 0/1 spins of jVMC_exp as +-1
+    # store, with the 0/1 spins of jVMC as +-1
     vstate._samples = jnp.asarray(2 * samples - 1, dtype=sampler.dtype).reshape(n_devices, -1, L)
     if n_devices > 1:
         vstate._samples = jax.device_put(vstate._samples, jax.sharding.NamedSharding(mesh, jax.sharding.PartitionSpec("S")))
@@ -255,7 +256,7 @@ def load_points(out_dir):
 
 def update_differences(out_dir, points):
     """
-    Relative difference between the update of every series and the one of jVMC_exp with a
+    Relative difference between the update of every series and the one of jVMC with a
     dense Jacobian, for every number of hidden units where both are available.
     """
     differences = {}

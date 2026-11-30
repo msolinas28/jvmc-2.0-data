@@ -28,8 +28,8 @@ from scipy.sparse.linalg import eigsh
 
 import os
 os.environ["JVMC_BATCH_LOOP"] = "compiled"
-import jVMC_exp
-import jVMC_exp.operator.continuous as op
+import jVMC
+import jVMC.operator.continuous as op
 
 DATA_DIR = Path(__file__).resolve().parents[1] / "Data"
 
@@ -255,7 +255,7 @@ for E_c in E_C_FCI:
     print(f"E_c = {E_c} ({orbs.num_orbitals} orbitals): E_FCI = {E_fci[E_c]:.6f}")
 
 # Open boundaries: the extent only sets where the walkers start and the initial step of the random walk
-geometry = jVMC_exp.geometry.HyperRectangle(N, n_dim, PBC=False, extent=(6., 6.))
+geometry = jVMC.geometry.HyperRectangle(N, n_dim, PBC=False, extent=(6., 6.))
 
 hamiltonian = (
     op.TotalKineticOperator(geometry)
@@ -270,9 +270,9 @@ net = SlaterJastrowBackflow(
     cusp=ElectronCusp(),
     backflow=OrbitalBackflow(HOOrbitals(E_c_bf, omega)),
 )
-psi = jVMC_exp.vqs.NQS(net, sample_shape=n_dim * N, batch_size=n_samples, seed=seed)
-proposer = jVMC_exp.propose.RWM(geometry)
-sampler = jVMC_exp.sampler.MCSamplerCont(
+psi = jVMC.vqs.NQS(net, sample_shape=n_dim * N, batch_size=n_samples, seed=seed)
+proposer = jVMC.propose.RWM(geometry)
+sampler = jVMC.sampler.MCSamplerCont(
     psi, proposer, key=seed, num_chains=n_samples // 4, num_samples=n_samples,
     sweep_steps=2 * N, thermalization_sweeps=5
 )
@@ -281,10 +281,10 @@ print("Number of parameters:", psi.num_parameters)
 lr = optax.piecewise_constant_schedule(
     5e-2, {int(0.4 * n_steps): 0.3, int(0.7 * n_steps): 0.3, int(0.9 * n_steps): 0.3}
 )
-stepper = jVMC_exp.stepper.Euler(lr)
-loss_function = jVMC_exp.objective_function.Observable(hamiltonian)
-solver = jVMC_exp.solver.Pinv()
-opt = jVMC_exp.optimizer.SR(sampler, psi, diagonal_shift=1e-4, solver=solver)
+stepper = jVMC.stepper.Euler(lr)
+loss_function = jVMC.objective_function.Observable(hamiltonian)
+solver = jVMC.solver.Pinv()
+opt = jVMC.optimizer.SR(sampler, psi, diagonal_shift=1e-4, solver=solver)
 
 out = opt.ground_state_search(n_steps, loss_function, stepper)
 

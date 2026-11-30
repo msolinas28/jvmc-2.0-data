@@ -1,4 +1,4 @@
-"""Peak memory (a, b) and time (c, d) of one SR step (a, c) and one MinSR step (b, d), jVMC_exp vs NetKet, on 1 GPU.
+"""Peak memory (a, b) and time (c, d) of one SR step (a, c) and one MinSR step (b, d), jVMC vs NetKet, on 1 GPU.
 Columns share x (samples, parameters) and rows share y (memory, time), so the panels touch.
 Data from Scripts/compare_netket_sr.py and Scripts/compare_netket_minsr.py."""
 import json

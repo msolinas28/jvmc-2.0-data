@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Quench dynamics of the 2D transverse-field Ising model with NQS (jVMC_exp / jvmc-2.0).
+"""Quench dynamics of the 2D transverse-field Ising model with NQS (jVMC 2.0).
 
 Reproduces the setup of
 
@@ -75,15 +75,15 @@ from datetime import datetime
 
 import h5py
 import jax.numpy as jnp
-import jVMC_exp
+import jVMC
 import numpy as np
 import pandas as pd
 from jax.experimental import multihost_utils
-from jVMC_exp.objective_function import Observable
-from jVMC_exp.operator.discrete import SigmaX, SigmaZ
-from jVMC_exp.solver.pinv import PinvSNR
-# from jVMC_exp.solver.pinv import Pinv
-from jVMC_exp.util.output_manager import OutputManager
+from jVMC.objective_function import Observable
+from jVMC.operator.discrete import SigmaX, SigmaZ
+from jVMC.solver.pinv import PinvSNR
+# from jVMC.solver.pinv import Pinv
+from jVMC.util.output_manager import OutputManager
 from nets.cnn import CpxCNN2D
 from nets.resnet import ResNet
 
@@ -91,7 +91,7 @@ from nets.resnet import ResNet
 # Only rank 0 writes files and prints. Branches that depend on files, signals or
 # the wall clock are decided on rank 0 and broadcast (``all_agree``): a rank that
 # takes a different branch never joins the next collective, and the job hangs.
-# jax.process_index() is only safe here, after importing jVMC_exp has run
+# jax.process_index() is only safe here, after importing jVMC has run
 # jax.distributed.initialize().
 MAIN = jax.process_index() == 0
 
@@ -297,13 +297,13 @@ else:
 # in and only the global spin flip is projected explicitly. Both the initial
 # state and H are invariant under it, so the dynamics stays in that sector.
 if symmetry == "spin_flip":
-    orbit = jVMC_exp.symmetry.lattice_symmetries.spin_flip_symmetry(L, L, "spin")
+    orbit = jVMC.symmetry.lattice_symmetries.spin_flip_symmetry(L, L, "spin")
 elif symmetry == "none":
     orbit = None
 else:
     raise ValueError(f"Symmetry '{symmetry}' is not defined.")
 
-psi = jVMC_exp.vqs.NQS(net, (L, L), batch_size=batchSize, seed=seed, orbit=orbit)
+psi = jVMC.vqs.NQS(net, (L, L), batch_size=batchSize, seed=seed, orbit=orbit)
 
 print(f"parameters    = {psi.num_parameters} ({psi.parameters_flat.size} real)", flush=True)
 print(f"holomorphic   = {psi.holomorphic}", flush=True)
@@ -353,9 +353,9 @@ observables = {
 
 # ----------------------------------------------------------------------- sampler
 
-sampler = jVMC_exp.sampler.MCSampler(
+sampler = jVMC.sampler.MCSampler(
     psi,
-    jVMC_exp.propose.SpinFlipZ2(),
+    jVMC.propose.SpinFlipZ2(),
     key=seed,
     num_chains=numChains,
     num_samples=numSamples,
@@ -621,7 +621,7 @@ class InitConverged(RuntimeError):
 def report_state(tag):
     """Print <X>, <Z> and the energy variance density of H_x for the current state."""
     sampler.sample()
-    obs = jVMC_exp.util.measure(
+    obs = jVMC.util.measure(
         {"X": observables["X"], "Z": observables["Z"], "H_x": H_x}, sampler
     )
     var = float(obs["H_x"]["variance"]) / N
@@ -674,7 +674,7 @@ def prepare_x_polarized():
         raise ValueError(f"init mode '{mode}' is not defined.")
 
     gs_outp = OutputManager(h5_path, group="gs_search", append=True)
-    gs_opt = jVMC_exp.optimizer.SR(
+    gs_opt = jVMC.optimizer.SR(
         sampler, psi,
         diagonal_shift=init_cfg["diagonalShift"],
         diagonal_scale=init_cfg["diagonalScale"],
@@ -696,7 +696,7 @@ def prepare_x_polarized():
         gs_opt.ground_state_search(
             init_cfg["steps"],
             Observable(H_x),
-            jVMC_exp.stepper.Euler(time_step=init_cfg["dt"]),
+            jVMC.stepper.Euler(time_step=init_cfg["dt"]),
             observables={"X": observables["X"]},
             callback=[stop_when_converged],
         )
@@ -781,7 +781,7 @@ else:
 # to 0 for importance-weighted samples, where the SNR filter discards the
 # correct update.
 solver = PinvSNR(pinv_cutoff=invCutoff,snr_tol=0., diagonalization_mode="distributed")
-opt = jVMC_exp.optimizer.TDVP(
+opt = jVMC.optimizer.TDVP(
     sampler, psi,
     # Ignored for the holomorphic CNN; selects the real part of the TDVP
     # equation for the real-parameter ResNet.
@@ -790,7 +790,7 @@ opt = jVMC_exp.optimizer.TDVP(
     solver=solver,
     output_manager=outp,
 )
-stepper = jVMC_exp.stepper.RK45(time_step=dt, rtol = 0., atol=1e-6, max_step=maxStep)
+stepper = jVMC.stepper.RK45(time_step=dt, rtol = 0., atol=1e-6, max_step=maxStep)
 objective = Observable(hamiltonian)
 
 if restart is not None:
@@ -831,7 +831,7 @@ def record(t):
         MC_error=jnp.real(opt.o_loc.error_of_mean).squeeze(),
     )
     outp.write_observables(
-        float(t), energy=energy, **jVMC_exp.util.measure(observables, sampler)
+        float(t), energy=energy, **jVMC.util.measure(observables, sampler)
     )
     if saveMetaData:
         outp.write_metadata(float(t), **opt.meta_data)

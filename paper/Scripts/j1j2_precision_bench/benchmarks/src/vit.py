@@ -7,7 +7,7 @@ import flax.linen as nn
 import jax
 import jax.numpy as jnp
 
-from jVMC_exp.nets.vit import (
+from jVMC.nets.vit import (
     PATCH_MIXING_ATTENTION, ViterittiEncoderBlock, _compute_dtype, _param_dtype, _translation_project_log_square,
     _complex_logmeanexp, _d4_square_transforms, _out_cpx_dtype, _stable_log_cosh_real,
 )

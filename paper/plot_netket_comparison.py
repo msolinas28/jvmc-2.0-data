@@ -1,4 +1,4 @@
-"""Time of sampling and expect <H>, jVMC_exp vs NetKet, on 1 GPU. Data from Scripts/compare_netket.py."""
+"""Time of sampling and expect <H>, jVMC vs NetKet, on 1 GPU. Data from Scripts/compare_netket.py."""
 import json
 
 import matplotlib.pyplot as plt

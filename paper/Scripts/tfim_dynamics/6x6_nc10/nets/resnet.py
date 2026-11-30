@@ -1,13 +1,13 @@
-"""Convolutional ResNet with real parameters and complex output (jVMC_exp / jvmc-2.0).
+"""Convolutional ResNet with real parameters and complex output (jVMC 2.0).
 
 Ported from ``old_scripts/0encap_folder/crit_tfim_update/perturbed_start_delta=1e_4_full/nets/CNN_resnet.py``
 (and its 2D variant in ``old_scripts/crit_tfim_2D/nets/Resnet.py``) to the
-jvmc-2.0 API. Changes w.r.t. the original:
+jVMC 2.0 API. Changes w.r.t. the original:
 
-* ``jVMC`` -> ``jVMC_exp``; ``global_defs.tReal`` -> ``global_defs.DT_PARAMS_REAL``,
+* ``global_defs.tReal`` -> ``global_defs.DT_PARAMS_REAL``,
   ``jnp.complex128`` -> ``global_defs.DT_OUT_CPX``.
 * Removed the unused ``jVMC.util.symmetries.LatticeSymmetry`` import (the module
-  no longer exists; symmetries live in ``jVMC_exp.symmetry``).
+  no longer exists; symmetries live in ``jVMC.symmetry``).
 * ``padding="CIRCULAR"`` for periodic boundary conditions instead of ``"SAME"``
   (zero padding), selectable via ``periodic_boundary``.
 
@@ -27,7 +27,7 @@ import jax
 import jax.numpy as jnp
 import numpy as np
 
-import jVMC_exp.global_defs as global_defs
+import jVMC.global_defs as global_defs
 
 
 class ResNet(nn.Module):
@@ -54,7 +54,7 @@ class ResNet(nn.Module):
         padding = "CIRCULAR" if self.periodic_boundary else "SAME"
         nsites = s.size
 
-        # A symmetry projector (jVMC_exp.symmetry.ProjectedOrbitNet) hands the
+        # A symmetry projector (jVMC.symmetry.ProjectedOrbitNet) hands the
         # configuration to the network in raveled form, hence the reshape.
         s = jnp.reshape(s, (self.Lx, self.Ly))
 

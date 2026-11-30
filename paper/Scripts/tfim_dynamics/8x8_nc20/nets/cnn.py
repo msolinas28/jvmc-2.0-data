@@ -1,6 +1,6 @@
-"""Convolutional network with complex parameters for 2D lattices (jVMC_exp / jvmc-2.0).
+"""Convolutional network with complex parameters for 2D lattices (jVMC 2.0).
 
-Same architecture as ``jVMC_exp.nets.CpxCNN``, but frozen into the experiment
+Same architecture as ``jVMC.nets.CpxCNN``, but frozen into the experiment
 folder and specialized to a two-dimensional sample shape ``(Lx, Ly)``:
 
     log psi(s) = sum_{x,y,c} f( (W * s)_{x,y,c} ) / sqrt(Lx * Ly * C_last)
@@ -18,9 +18,9 @@ from typing import Sequence
 import flax.linen as nn
 import jax.numpy as jnp
 
-import jVMC_exp.global_defs as global_defs
-import jVMC_exp.nets.activation_functions as act_funs
-from jVMC_exp.nets.initializers import cplx_variance_scaling, init_fn_args
+import jVMC.global_defs as global_defs
+import jVMC.nets.activation_functions as act_funs
+from jVMC.nets.initializers import cplx_variance_scaling, init_fn_args
 
 
 class CpxCNN2D(nn.Module):
@@ -49,7 +49,7 @@ class CpxCNN2D(nn.Module):
 
     @nn.compact
     def __call__(self, s):
-        # A symmetry projector (jVMC_exp.symmetry.ProjectedOrbitNet) hands the
+        # A symmetry projector (jVMC.symmetry.ProjectedOrbitNet) hands the
         # configuration to the network in raveled form, hence the reshape.
         s = jnp.reshape(s, (self.Lx, self.Ly))
 

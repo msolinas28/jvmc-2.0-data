@@ -51,10 +51,10 @@ def experiment(config, precision, batch, output_group, path):
         ("f64", "c128") if outer == "fp64" else ("f32", "c64"))
     import jax
     import jax.numpy as jnp
-    import jVMC_exp as jvmc
-    from jVMC_exp.operator.discrete import SigmaZ, SigmaPlus, SigmaMinus
-    from jVMC_exp.operator.discrete.branch_free import CompositeOperator
-    from jVMC_exp.symmetry.lattice_symetries import square_d4_symmetry
+    import jVMC as jvmc
+    from jVMC.operator.discrete import SigmaZ, SigmaPlus, SigmaMinus
+    from jVMC.operator.discrete.branch_free import CompositeOperator
+    from jVMC.symmetry.lattice_symmetries import square_d4_symmetry
     from benchmarks.src.helpers import HistoricalExchange, SPRING
     from benchmarks.src.vit import LogViterittiSpatialViTJVMC
 

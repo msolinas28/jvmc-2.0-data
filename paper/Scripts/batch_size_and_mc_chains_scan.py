@@ -1,5 +1,5 @@
 """
-Time of three TDVP steps of jVMC_exp for a range of batch sizes, or of numbers of Markov chains.
+Time of three TDVP steps of jVMC for a range of batch sizes, or of numbers of Markov chains.
 
 Transverse-field Ising chain (PBC, g = -0.7), three Euler steps of TDVP (diagonal shift 10). Every run is
 one point of a scan: it appends a group bc=<batch size> (batch-size scan) or mc=<number of chains>
@@ -7,9 +7,9 @@ one point of a scan: it appends a group bc=<batch size> (batch-size scan) or mc=
 (sampling, objective function and gradient, solve; first and last step), the memory statistics of every
 device and the metadata. The figures use the timings of the last step.
 
-Needs the jVMC_exp of the branch `benchmarks` (OutputManager.flush_memory_info). Every run is started
-with srun, one task per GPU, and JVMC_USE_DISTRIBUTED=true. The results in Data/ were made on NVIDIA
-A100-SXM4-80GB GPUs (4 per node) with these runs:
+Every run is started with srun, one task per GPU, and JVMC_USE_DISTRIBUTED=true. The results in Data/
+were made with the `benchmarks` branch of jVMC_exp, the pre-release of jVMC 2.0, on NVIDIA A100-SXM4-80GB
+GPUs (4 per node) with these runs:
 
 Batch-size scan, RWKV, L = 100 (10097 parameters), 32768 samples, 1 GPU
 -> Data/batch_size_scan/RWKV_L=100_Ns=32768_gpus=1.hdf5
@@ -38,11 +38,11 @@ os.environ.setdefault("JVMC_USE_DISTRIBUTED", "true")
 
 import jax
 
-import jVMC_exp
-import jVMC_exp.nets as nets
-import jVMC_exp.operator.discrete as op
-from jVMC_exp.objective_function import Observable
-from jVMC_exp.util.output_manager import OutputManager
+import jVMC
+import jVMC.nets as nets
+import jVMC.operator.discrete as op
+from jVMC.objective_function import Observable
+from jVMC.util.output_manager import OutputManager
 
 DATA_DIR = Path(__file__).resolve().parents[1] / "Data"
 
@@ -84,7 +84,7 @@ elif net_name == "RNN":
     net_params = {"L": L, "hidden_size": 40, "depth": 2, "cell": "RNN"}
     net = nets.RNN1DGeneral(L=net_params["L"], hidden_size=net_params["hidden_size"], depth=net_params["depth"], cell=net_params["cell"])
 
-psi = jVMC_exp.vqs.NQS(net, L, batch_size=batch_size, seed=1234)
+psi = jVMC.vqs.NQS(net, L, batch_size=batch_size, seed=1234)
 print(f"The variational ansatz has {psi.num_parameters} parameters.")
 
 # Set up TFI hamiltonian
@@ -96,16 +96,16 @@ objective_function = Observable(hamiltonian)
 
 # Set up sampler
 if psi.is_generator: # Autoregressive nets
-    sampler = jVMC_exp.sampler.MCSampler(
+    sampler = jVMC.sampler.MCSampler(
         psi,
         update_proposer=None,
         key=jax.random.PRNGKey(4321),
         num_samples=num_samples,
     )
 else:
-    sampler = jVMC_exp.sampler.MCSampler(
+    sampler = jVMC.sampler.MCSampler(
         psi,
-        update_proposer=jVMC_exp.propose.SpinFlip(),
+        update_proposer=jVMC.propose.SpinFlip(),
         key=jax.random.PRNGKey(4321),
         num_chains=mc_chains,
         sweep_steps=L,
@@ -135,7 +135,7 @@ def print_timings(outp: OutputManager):
     print("\t=== Total: ", total)
 
 # Set up TDVP
-tdvp = jVMC_exp.optimizer.TDVP(
+tdvp = jVMC.optimizer.TDVP(
     sampler,
     psi,
     make_real=True,
@@ -143,7 +143,7 @@ tdvp = jVMC_exp.optimizer.TDVP(
     output_manager=output_manager
 )
 
-stepper = jVMC_exp.stepper.Euler(time_step=1e-2)  # ODE integrator
+stepper = jVMC.stepper.Euler(time_step=1e-2)  # ODE integrator
 
 # Run a few steps of TDVP
 for _ in range(3):
